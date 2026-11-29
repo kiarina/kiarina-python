@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.47.0] - 2026-11-29
+
 ### Added
 - **kiarina-agi-text**: `UsageLimitError` (`kiarina.agi.chat_provider`), raised when the account behind a provider hit a rate limit or a usage limit of its plan. It carries `kind` (`rate_limit` or `usage_limit`), `window` (such as `five_hour`), and `resets_at`, each `None` when the vendor did not report it. It extends `RuntimeError`.
 - **kiarina-agi-text**: The chat proxy carries `UsageLimitError` to the caller with its fields (`ChatProxyErrorInfo` kind `usage_limit`). Update the proxy and its callers together. The `mock` chat provider raises it for `{"type": "usage_limit_error"}`.

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.47.0] - 2026-11-29
+
+### Changed (BREAKING)
+- `MemoryGraph.find_adjacent_ids()` now filters the returned nodes by `memory_type`. Multi-hop searches can reach matches through intermediate nodes of other types.
+- `MemoryGraph.search_ids()` now returns `MemorySearchHit` objects containing the memory ID and its cosine similarity score. Use `hit.id` where an ID is needed.
+
 ## [2.45.0] - 2026-11-17
 
 ### Changed
