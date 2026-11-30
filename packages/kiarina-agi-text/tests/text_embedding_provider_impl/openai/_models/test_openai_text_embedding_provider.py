@@ -30,6 +30,9 @@ def test_properties(provider: OpenAITextEmbeddingProvider) -> None:
     space = provider.get_space()
     assert space.kind == "text"
     assert space.dimension == 1536
+    assert space.space_id == (
+        "openai-text:model=text-embedding-3-small:dim=1536:norm=l2:max_tokens=8192"
+    )
 
 
 @pytest.mark.costly

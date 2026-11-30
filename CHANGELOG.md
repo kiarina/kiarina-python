@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **kiarina-agi-text**: The `openai` text embedding provider's space id ends with `:max_tokens=<max_token_count>` (`openai-text:model=text-embedding-3-small:dim=1536:norm=l2:max_tokens=8192`). Texts longer than `max_token_count` are split, so the limit changes their vectors and belongs to the space. Embeddings stored with the old id no longer match the provider's space: embed them again.
+
 ## [2.47.0] - 2026-11-29
 
 ### Added

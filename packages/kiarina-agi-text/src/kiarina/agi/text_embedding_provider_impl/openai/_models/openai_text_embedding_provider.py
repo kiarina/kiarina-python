@@ -169,7 +169,8 @@ class OpenAITextEmbeddingProvider(BaseTextEmbeddingProvider):
         norm = "l2" if self.normalize_embedding else "none"
         return (
             f"openai-text:model={self.settings.model_name}:"
-            f"dim={self.settings.dimension}:norm={norm}"
+            f"dim={self.settings.dimension}:norm={norm}:"
+            f"max_tokens={self.settings.max_token_count}"
         )
 
     def __str__(self) -> str:
