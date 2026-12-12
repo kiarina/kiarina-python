@@ -27,7 +27,7 @@ classifiers = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "filelock>=3.19.1",
+    "filelock>=4.3.0",
     "platformdirs>=4.10.0",
     "pydantic>=2.11.7",
     "pydantic-settings>=2.10.1",
