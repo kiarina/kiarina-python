@@ -15,19 +15,11 @@ body:
         I don't actively seek contributions and work on this at my own pace.
         Feature requests will be considered based on my personal needs and interests.
 
-  - type: dropdown
+  - type: input
     id: package
     attributes:
       label: Package
-      description: Which package would this feature affect?
-      options:
-        - kiarina-utils-common
-        - kiarina-utils-file
-        - kiarina-lib-redis
-        - kiarina-lib-redisearch
-        - Multiple packages
-        - New package
-        - Other/Unknown
+      description: Which package would this feature affect? Give the package name (such as `kiarina-agi-text`), "Multiple packages", or "Unknown".
     validations:
       required: true
 

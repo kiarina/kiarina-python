@@ -64,6 +64,9 @@ chat provider（`kiarina-agi-text` の `chat_provider_impl`）や chat proxy（`
 新しいパッケージを追加する際は、作業前に下記を把握してください。
 - docs/runbooks/add-new-package.md
 
+パッケージを削除する際（PyPI からの削除を含む）は、作業前に下記を把握してください。
+- docs/runbooks/remove-package.md
+
 Makefile を追加・変更する場合は、作業前に下記を把握してください。
 - docs/playbooks/development-flow.md
 

@@ -14,18 +14,11 @@ body:
         Please note: This is a personal OSS project. While issues and PRs are welcome, 
         I don't actively seek contributions and work on this at my own pace.
 
-  - type: dropdown
+  - type: input
     id: package
     attributes:
       label: Package
-      description: Which package is affected?
-      options:
-        - kiarina-utils-common
-        - kiarina-utils-file
-        - kiarina-lib-redis
-        - kiarina-lib-redisearch
-        - Multiple packages
-        - Other/Unknown
+      description: Which package is affected? Give the package name (such as `kiarina-agi-text`), "Multiple packages", or "Unknown".
     validations:
       required: true
 

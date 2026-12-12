@@ -14,12 +14,9 @@ Brief description of the changes in this PR.
 
 ## Package(s) Affected
 
-- [ ] kiarina-utils-common
-- [ ] kiarina-utils-file
-- [ ] kiarina-lib-redis
-- [ ] kiarina-lib-redisearch
-- [ ] Root project / CI/CD
-- [ ] Documentation
+<!-- Package names (such as kiarina-agi-text), or "Root project / CI/CD" or "Documentation" -->
+
+- 
 
 ## Changes Made
 

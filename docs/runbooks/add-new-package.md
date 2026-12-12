@@ -302,7 +302,9 @@ See [Implementation Optional Dependencies](../concepts/implementation-optional-d
 
 Add the package to the `Packages` table in the root `README.md`.
 
-Add regular distribution packages to the meta package dependencies in `packages/kiarina/pyproject.toml`. If the package should not be included in the meta package, make that reason explicit.
+Add regular distribution packages to the meta package dependencies in `packages/kiarina/pyproject.toml` and to the `Required Dependencies` table in `packages/kiarina/README.md`. If the package should not be included in the meta package, make that reason explicit.
+
+If the tests need a service (a database or a server), add it to `docker-compose.yaml`, to `services` of the three workflows in `.github/workflows/` (`ci.yml`, `dependency-update.yml`, `release-pypi.yml`), and its URL to `[env]` in `mise.toml`.
 
 Follow [Package README Structure](../playbooks/package-readme-structure.md) for package README files.
 

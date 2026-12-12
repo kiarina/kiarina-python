@@ -75,3 +75,9 @@ Create a Pull Request against the main branch using the gh command.
 When the Pull Request receives a review, respond to the feedback.
 The list of discussions can be checked with `gh discussion list`.
 Discussions can be viewed with `gh discussion view <number> --comments`.
+
+### Merging the Dependency Update Pull Request
+
+The `Dependency Update` workflow runs every day and opens or updates the `chore/update-dependencies` pull request with a new `uv.lock`. When it fails, no pull request is updated, so check its runs (`gh run list --workflow "Dependency Update"`) as well as the pull request.
+
+Branch protection on `main` requires the pull request to be up to date. When `main` has moved on, run `gh pr update-branch <number>`, wait for the checks to pass, and squash-merge. Do not merge with `--admin`.

@@ -59,6 +59,7 @@ The NOTE should explain what the package provides in one sentence rather than li
 
 List runtime dependencies installed for consumers in a table.
 If optional dependencies are available, use separate tables for required and optional dependencies.
+The `kiarina` meta-package leaves out the Version column: `mise run pyproject:bump-version` raises its lower bounds in `pyproject.toml` every release, and a copy in the README falls behind.
 
 ```markdown
 ## Dependencies
