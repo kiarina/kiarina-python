@@ -39,7 +39,6 @@ members = [
     "packages/kiarina-lib-anthropic",
     "packages/kiarina-lib-cloudflare",
     "packages/kiarina-lib-cloudflare-d1",
-    "packages/kiarina-lib-falkordb",
     "packages/kiarina-lib-firebase",
     "packages/kiarina-lib-firebase-firestore",
     "packages/kiarina-lib-firebase-rtdb",
@@ -71,7 +70,6 @@ kiarina-i18n = { workspace = true }
 kiarina-lib-anthropic = { workspace = true }
 kiarina-lib-cloudflare = { workspace = true }
 kiarina-lib-cloudflare-d1 = { workspace = true }
-kiarina-lib-falkordb = { workspace = true }
 kiarina-lib-firebase = { workspace = true }
 kiarina-lib-firebase-firestore = { workspace = true }
 kiarina-lib-firebase-rtdb = { workspace = true }
@@ -123,7 +121,6 @@ mypy_path = [
     "packages/kiarina-lib-anthropic/src",
     "packages/kiarina-lib-cloudflare/src",
     "packages/kiarina-lib-cloudflare-d1/src",
-    "packages/kiarina-lib-falkordb/src",
     "packages/kiarina-lib-firebase/src",
     "packages/kiarina-lib-firebase-firestore/src",
     "packages/kiarina-lib-firebase-rtdb/src",
@@ -168,7 +165,6 @@ source = [
     "packages/kiarina-lib-anthropic/src",
     "packages/kiarina-lib-cloudflare/src",
     "packages/kiarina-lib-cloudflare-d1/src",
-    "packages/kiarina-lib-falkordb/src",
     "packages/kiarina-lib-firebase/src",
     "packages/kiarina-lib-firebase-firestore/src",
     "packages/kiarina-lib-firebase-rtdb/src",

@@ -29,7 +29,6 @@
 | [kiarina-lib-anthropic](https://pypi.org/project/kiarina-lib-anthropic/) | `>=2.3.1` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |
 | [kiarina-lib-cloudflare](https://pypi.org/project/kiarina-lib-cloudflare/) | `>=2.3.1` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |
 | [kiarina-lib-cloudflare-d1](https://pypi.org/project/kiarina-lib-cloudflare-d1/) | `>=2.3.1` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |
-| [kiarina-lib-falkordb](https://pypi.org/project/kiarina-lib-falkordb/) | `>=2.3.1` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |
 | [kiarina-lib-firebase](https://pypi.org/project/kiarina-lib-firebase/) | `>=2.3.1` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |
 | [kiarina-lib-firebase-rtdb](https://pypi.org/project/kiarina-lib-firebase-rtdb/) | `>=2.3.1` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |
 | [kiarina-lib-google](https://pypi.org/project/kiarina-lib-google/) | `>=2.8.0` | [MIT](https://github.com/kiarina/kiarina-python/blob/main/LICENSE) |

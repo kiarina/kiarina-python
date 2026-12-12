@@ -24,16 +24,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-      falkordb:
-        image: falkordb/falkordb:latest
-        ports:
-          - 6380:6379
-        options: >-
-          --health-cmd "redis-cli -p 6379 ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v7

@@ -48,7 +48,6 @@
 
 | Package | Description |
 | --- | --- |
-| [kiarina-lib-falkordb](packages/kiarina-lib-falkordb/) | Synchronous and asynchronous FalkorDB clients and connection management |
 | [kiarina-lib-redis](packages/kiarina-lib-redis/) | Synchronous and asynchronous Redis clients and connection management |
 | [kiarina-lib-redisearch](packages/kiarina-lib-redisearch/) | RediSearch clients, search filters, and index schemas |
 
