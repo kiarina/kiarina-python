@@ -184,12 +184,6 @@ source = [
 parallel = false
 data_file = ".coverage"
 
-[tool.coverage.paths]
-source = [
-    "packages/*/src/kiarina/",
-    "*/site-packages/kiarina/",
-]
-
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
