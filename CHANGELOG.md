@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.48.0] - 2026-12-12
+
 ### Removed
 - **kiarina-lib-falkordb**: Package removed from monorepo and from PyPI. Nothing in the project used it, and its asynchronous client with `use_retry` broke on redis 8.2 ([FalkorDB/falkordb-py#299](https://github.com/FalkorDB/falkordb-py/issues/299)). The `kiarina` meta-package no longer depends on it.
 
