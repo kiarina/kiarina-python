@@ -34,8 +34,8 @@ is not supported), https://platform.claude.com/docs/en/build-with-claude/structu
   structured outputs, and possibly Codex `output_schema` and Claude Code `output_format`.
 - Switch structured output in `kiarina-agi-runner` to it where the model supports it, and keep
   the tool-call path for the rest.
-- Decide whether to send `strict: true` for structured output tools, given the JSON Schema
-  limits.
+- Strict tools for the tool-call path on models that reject forced choice are handled in
+  [anthropic-strict-tools-without-forced-choice.md](anthropic-strict-tools-without-forced-choice.md).
 
 ## Caller contract and current verification
 
