@@ -175,7 +175,7 @@ mise run test-assets:download
 
 ### 次に着手・進行中
 
-- [Remove the strict Anthropic override in Spirits Garden](tasks/remove-spirits-garden-strict-anthropic-override.md)
+（なし）
 
 ### 相談待ち（合意してから着手する）
 
