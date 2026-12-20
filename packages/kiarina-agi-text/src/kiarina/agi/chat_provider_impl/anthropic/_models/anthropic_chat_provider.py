@@ -32,12 +32,13 @@ from .._operations.from_anthropic_message import from_anthropic_message
 from .._operations.to_anthropic_request import to_anthropic_request
 from .._operations.to_anthropic_tool_choice import to_anthropic_tool_choice
 from .._operations.to_anthropic_tools import to_anthropic_tools
+from .._operations.to_strict_anthropic_tools import to_strict_anthropic_tools
 from .._schemas.anthropic_chat_result import AnthropicChatResult
 from .._schemas.anthropic_usage import AnthropicUsage
 from .._settings import AnthropicChatProviderSettings
 
 try:
-    from anthropic import AsyncAnthropic
+    from anthropic import AsyncAnthropic, BadRequestError
 
     import kiarina.lib.anthropic
 except ImportError as exc:
@@ -135,19 +136,40 @@ class AnthropicChatProvider(BaseChatProvider, MediaConverter):
         self, ctx: ChatProviderContext
     ) -> AsyncIterator[AIMessageChunk | AIMessage]:
         request = await self.create_request(ctx)
-        await self._check_token_overflow(request)
 
-        if ctx.streaming:
-            async for ai_message in self._run_stream(ctx, request):
+        if not any(tool.get("strict") for tool in request.get("tools", [])):
+            async for ai_message in self._send(ctx, request):
                 yield ai_message
-        else:
-            yield await self._run_invoke(ctx, request)
+            return
+
+        sent = False
+
+        try:
+            async for ai_message in self._send(ctx, request):
+                sent = True
+                yield ai_message
+            return
+        except BadRequestError as e:
+            if sent:
+                raise
+            logger.warning("Strict tool use was rejected, sending without it: %s", e)
+
+        request = await self.create_request(ctx, strict_tools=False)
+
+        async for ai_message in self._send(ctx, request):
+            yield ai_message
 
     # --------------------------------------------------
     # Methods
     # --------------------------------------------------
 
-    async def create_request(self, ctx: ChatProviderContext) -> dict[str, Any]:
+    async def create_request(
+        self, ctx: ChatProviderContext, *, strict_tools: bool = True
+    ) -> dict[str, Any]:
+        """
+        A tool call asked of a model that rejects forced tool choice is sent with
+        `auto` and strict tools, unless `strict_tools` is `False`.
+        """
         states = collect_message_states(
             ctx.messages, self.name, model_name=self.settings.model_name
         )
@@ -196,6 +218,9 @@ class AnthropicChatProvider(BaseChatProvider, MediaConverter):
             if not forced_tool_choice_supported:
                 append_tool_choice_instruction(request["messages"], ctx.tool_choice)
 
+                if strict_tools and ctx.tool_choice not in (None, "auto"):
+                    request["tools"] = to_strict_anthropic_tools(request["tools"])
+
         return request
 
     # --------------------------------------------------
@@ -222,6 +247,17 @@ class AnthropicChatProvider(BaseChatProvider, MediaConverter):
     # --------------------------------------------------
     # Private Methods
     # --------------------------------------------------
+
+    async def _send(
+        self, ctx: ChatProviderContext, request: dict[str, Any]
+    ) -> AsyncIterator[AIMessageChunk | AIMessage]:
+        await self._check_token_overflow(request)
+
+        if ctx.streaming:
+            async for ai_message in self._run_stream(ctx, request):
+                yield ai_message
+        else:
+            yield await self._run_invoke(ctx, request)
 
     async def _run_invoke(
         self, ctx: ChatProviderContext, request: dict[str, Any]
