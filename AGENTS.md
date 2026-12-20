@@ -175,7 +175,7 @@ mise run test-assets:download
 
 ### 次に着手・進行中
 
-- [Send strict tools on Anthropic models that reject forced tool choice](tasks/anthropic-strict-tools-without-forced-choice.md)
+- [Remove the strict Anthropic override in Spirits Garden](tasks/remove-spirits-garden-strict-anthropic-override.md)
 
 ### 相談待ち（合意してから着手する）
 
