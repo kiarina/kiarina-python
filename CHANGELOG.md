@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.49.0] - 2026-12-21
+
 ### Changed
 - **kiarina-agi-text**: The `anthropic` and `anthropic_vertex` chat providers send tools with `strict: true` when a tool call is asked for (`tool_choice` `any` or a tool's name) of a model that rejects forced tool choice (Claude Opus 5.5, Sonnet 5.5, Fable 5.1/5.2). The call's input is then held to the schema; before, Opus 5.5 could return a structured output under a wrong field name. The schema is sent in the strict form (`anthropic.transform_schema`). If the API rejects the strict request with a `400` before any output, it is sent once more without `strict`. Other requests are unchanged. `AnthropicChatProvider.create_request` takes `strict_tools` (default `True`) to build the request without it.
 
