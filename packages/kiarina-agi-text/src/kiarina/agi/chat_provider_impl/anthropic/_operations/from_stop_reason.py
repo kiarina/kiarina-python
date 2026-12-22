@@ -9,4 +9,7 @@ def from_stop_reason(stop_reason: str | None) -> AnthropicStopReason:
     if stop_reason == "refusal":
         return "refusal"
 
+    if stop_reason == "schema_enforcement_failed":
+        return "schema_enforcement_failed"
+
     return "stop"

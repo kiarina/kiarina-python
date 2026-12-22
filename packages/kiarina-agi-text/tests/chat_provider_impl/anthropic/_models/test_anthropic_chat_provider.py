@@ -745,3 +745,84 @@ async def test_thinking_blocks_round_trip(
         )
     )
     assert request["messages"][1]["content"][0]["type"] == "tool_use"
+
+
+@pytest.mark.parametrize(
+    ("model_name", "sent"),
+    [
+        ("claude-opus-5-6", True),
+        ("claude-sonnet-5-6", True),
+        ("claude-opus-5-5", False),
+    ],
+)
+async def test_mismatched_thinking_blocks_are_dropped_by_the_api(
+    model_name: str,
+    sent: bool,
+    make_message: Callable[..., AnthropicMessage],
+    cost_recorder: CostRecorder,
+    run_context: RunContext,
+) -> None:
+    provider = _create_provider(model_name=model_name, context_1m_enabled=True)
+    provider._client = _FakeClient(
+        make_message(
+            [
+                {"type": "thinking", "thinking": "", "signature": "sig"},
+                {"type": "text", "text": "Hi"},
+            ]
+        )
+    )
+    human_message = HumanMessage.create("Hello")
+    [ai_message] = await _run(
+        provider,
+        [human_message],
+        cost_recorder=cost_recorder,
+        run_context=run_context,
+    )
+    assert isinstance(ai_message, AIMessage)
+
+    first = await provider.create_request(
+        ChatProviderContext.create(messages=[human_message], run_context=run_context)
+    )
+    assert "thinking" not in first
+
+    request = await provider.create_request(
+        ChatProviderContext.create(
+            messages=[human_message, ai_message, HumanMessage.create("Again")],
+            run_context=run_context,
+        )
+    )
+
+    if sent:
+        assert request["thinking"] == {
+            "type": "adaptive",
+            "block_binding": {"prefix_mismatch_behavior": "drop_block"},
+        }
+        assert request["extra_headers"] == {
+            "anthropic-beta": (
+                "context-1m-2025-08-07,thinking-binding-controls-2026-08-01"
+            )
+        }
+    else:
+        assert "thinking" not in request
+
+
+async def test_schema_enforcement_failed_raises(
+    fake_provider: AnthropicChatProvider,
+    make_message: Callable[..., AnthropicMessage],
+    cost_recorder: CostRecorder,
+    run_context: RunContext,
+) -> None:
+    message = make_message(
+        [{"type": "tool_use", "id": "toolu_1", "name": "f", "input": {}}]
+    )
+    # NOTE: Set after validation, as the SDK's type may not list it yet.
+    message.stop_reason = "schema_enforcement_failed"  # type: ignore[assignment]
+    fake_provider._client = _FakeClient(message)
+
+    with pytest.raises(RuntimeError, match="schema_enforcement_failed"):
+        await _run(
+            fake_provider,
+            [HumanMessage.create("Hello")],
+            cost_recorder=cost_recorder,
+            run_context=run_context,
+        )

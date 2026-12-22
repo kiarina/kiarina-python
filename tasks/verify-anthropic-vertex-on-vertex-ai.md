@@ -21,3 +21,7 @@ increase until they have usage history.
   `KIARINA_AGI_TEXT_TEST_CHAT_MODEL=vclaude-haiku-5-5 mise run test kiarina-agi-text --no-pytest-args --costly --path tests/chat_model/_helpers/`.
   Set `KIARINA_AGI_CHAT_PROVIDER_IMPL_ANTHROPIC_VERTEX_MAX_RETRY_COUNT=0` first, or the
   retries on `429` keep a run going for many minutes.
+- `vclaude-sonnet-5-6` and `vclaude-opus-5-6` (added 2026-12-22) are not verified on Vertex AI
+  either. Run the same tests for them. Also check that Vertex AI accepts the
+  `thinking-binding-controls-2026-08-01` beta header, which the provider sends with thinking
+  blocks: call a tool with `tool_choice` `any`, then continue the conversation.

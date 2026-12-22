@@ -25,6 +25,7 @@ from kiarina.utils.mime import MIMEBlob
 from .._constants.no_forced_tool_choice_model_prefixes import (
     NO_FORCED_TOOL_CHOICE_MODEL_PREFIXES,
 )
+from .._constants.prefix_check_model_prefixes import PREFIX_CHECK_MODEL_PREFIXES
 from .._operations.append_tool_choice_instruction import (
     append_tool_choice_instruction,
 )
@@ -194,8 +195,24 @@ class AnthropicChatProvider(BaseChatProvider, MediaConverter):
         if anthropic_request.system is not None:
             request["system"] = anthropic_request.system
 
+        betas: list[str] = []
+
         if self.settings.context_1m_enabled:
-            request["extra_headers"] = {"anthropic-beta": "context-1m-2025-08-07"}
+            betas.append("context-1m-2025-08-07")
+
+        if self.settings.model_name.startswith(PREFIX_CHECK_MODEL_PREFIXES) and any(
+            state.data.get("thinking_blocks") for state in states.values()
+        ):
+            # NOTE: The tools and the tool choice instruction can differ from the
+            # request that wrote a block. Without this, such a block is a 400.
+            betas.append("thinking-binding-controls-2026-08-01")
+            request["thinking"] = {
+                "type": "adaptive",
+                "block_binding": {"prefix_mismatch_behavior": "drop_block"},
+            }
+
+        if betas:
+            request["extra_headers"] = {"anthropic-beta": ",".join(betas)}
 
         if ctx.tool_infos:
             parallel_tool_calls = ctx.parallel_tool_calls
@@ -314,6 +331,11 @@ class AnthropicChatProvider(BaseChatProvider, MediaConverter):
         if result.stop_reason == "max_tokens":
             raise MaxTokenError()
 
+        if result.stop_reason == "schema_enforcement_failed":
+            raise RuntimeError(
+                "The output did not match the schema (schema_enforcement_failed)."
+            )
+
         if result.thinking_blocks:
             # NOTE: Thinking blocks are sent back with this turn, as the models
             # with thinking always on ask for.
@@ -334,7 +356,7 @@ class AnthropicChatProvider(BaseChatProvider, MediaConverter):
             "messages": request["messages"],
         }
 
-        for key in ("system", "tools", "extra_headers"):
+        for key in ("system", "tools", "thinking", "extra_headers"):
             if key in request:
                 count_kwargs[key] = request[key]
 

@@ -13,7 +13,7 @@ class GoogleChatProviderSettings(ChatCapabilities, BaseSettings):
 
     google_auth_settings_key: SettingsKey | None = None
 
-    model_name: str = "gemini-4-argon"
+    model_name: str = "gemini-4-carbon"
 
     context_window: int = 1_048_576
 

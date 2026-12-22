@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add the `gemini-4-neon` and `gemini-helium` chat model presets, and the `gemini-neon` alias.
+
+### Changed
+- The `claude-opus`, `claude-sonnet`, `vclaude-*`, `claude-code-*`, `anthropic`, and `claude_code` aliases point to Claude Opus 5.6 and Sonnet 5.6, and `gpt-astra` and `codex-gpt-astra` to GPT-6.3 Astra. Claude Opus 5.6 needs 30-day data retention. Claude Sonnet 5.6 defaults to `medium` effort (Sonnet 5.5: `high`).
+- The `google` chat provider defaults to `gemini-4-carbon`.
+- Raise the floors of the bundled CLIs: `claude-agent-sdk>=0.2.201` and `openai-codex-cli-bin>=0.179.0`.
+
+### Changed (BREAKING)
+- Replace chat model presets with their successors: `claude-opus-5-5` and `claude-sonnet-5-5` (and their `vclaude-*` and `claude-code-*` presets) with `claude-opus-5-6` and `claude-sonnet-5-6`, `gpt-6.2-astra` and `codex-gpt-6.2-astra` with `gpt-6.3-astra` and `codex-gpt-6.3-astra`, and `gemini-4-argon` with `gemini-4-carbon`. The `gemini-argon` alias is now `gemini-carbon`. Use the new names, or the aliases of the model lines.
+
+### Fixed
+- The `anthropic` and `anthropic_vertex` chat providers no longer fail with `400` ("bound to a different conversation") on Claude Opus 5.6, Sonnet 5.6, and Fable 5.2 when the tools or the tool choice instruction differ from the request that wrote an earlier thinking block. The API drops such blocks (`prefix_mismatch_behavior: "drop_block"`).
+- The `anthropic` and `anthropic_vertex` chat providers raise `RuntimeError` for the `schema_enforcement_failed` stop reason, instead of returning a tool call that may be cut off.
+- Claude Sonnet cache reads are priced at $0.10 per million tokens. The Sonnet 5.5 presets recorded $0.20.
+
 ## [2.49.0] - 2026-12-21
 
 ### Changed
