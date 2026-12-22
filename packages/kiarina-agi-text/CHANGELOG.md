@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.0] - 2026-12-22
+
 ### Added
 - Add the `gemini-4-neon` and `gemini-helium` chat model presets, and the `gemini-neon` alias.
 
