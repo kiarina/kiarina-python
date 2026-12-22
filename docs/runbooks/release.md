@@ -49,6 +49,8 @@ git diff
 mise run ci
 ```
 
+The tests need Docker. Where it is not running, use `mise run ci --no-docker` for the checks that do not need a service, commit the bump and push it to `main` without the tag, and create and push the tag only after the CI run of that commit has succeeded.
+
 ### 5. Commit, Tag, and Push
 ```sh
 # Commit changes

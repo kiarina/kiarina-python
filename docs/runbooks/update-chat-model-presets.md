@@ -9,7 +9,7 @@ The primary files are:
 - `packages/kiarina-agi-text/src/kiarina/agi/chat_model/_settings.py`
 - `packages/kiarina-agi-text/src/kiarina/agi/chat_model/_types/chat_model_specifier.py`
 
-Change a provider implementation's standalone default model only when explicitly requested. Do not change public APIs or settings schemas solely for a preset update.
+When a preset is replaced, also move the provider implementations' standalone defaults (`chat_provider_impl/*/_settings.py`) that name the old model to its successor. Do not move a default to a different model line unless explicitly requested. Do not change public APIs or settings schemas solely for a preset update.
 
 ## Procedure
 
@@ -113,6 +113,8 @@ When multiple presets are added, run the command separately for every preset. Ru
 
 This test covers the invoke, stream, tool calling, parallel tool calling, supported file input, and simulated file output paths.
 
+On macOS, run the `claude-code-*` tests from a desktop session. Claude Code keeps its login in the login keychain, which an SSH session cannot read, so every test fails with "Not logged in" there.
+
 If credentials are unavailable, resolve authentication separately before evaluating the model settings. Do not treat a pre-authentication failure as a model compatibility result. Never store secrets in the repository or test output.
 
 Billing and quota failures are not model results either: the Gemini API answers `402 RESOURCE_EXHAUSTED` when its prepayment credits are depleted, and Vertex AI answers `429` when the project has no quota for the base model. Check another preset of the same provider to tell them apart. The `anthropic_vertex` provider retries a `429` up to `max_retry_count` times, which keeps a run going for many minutes; set `KIARINA_AGI_CHAT_PROVIDER_IMPL_ANTHROPIC_VERTEX_MAX_RETRY_COUNT=0` for these tests.
@@ -139,7 +141,7 @@ Before completion, confirm that:
 - lower-cost models with a distinct role were not removed accidentally
 - deprecated or superseded presets are gone
 - every alias resolves to an existing preset
-- provider implementation defaults were not changed unintentionally
+- no provider implementation default names a replaced model, and none moved to a different model line unintentionally
 - public APIs and settings schemas have no unnecessary changes
 - addition-only API tests succeeded for every new preset
 - package tests and `make` succeeded
