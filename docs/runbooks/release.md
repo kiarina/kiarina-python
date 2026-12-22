@@ -58,8 +58,8 @@ git commit -m "chore: bump version to 2.2.0"
 # Create annotated tag
 git tag -s v2.2.0 -m "Release v2.2.0"
 
-# Push with tags
-git push --tags
+# Push the commit and the tag
+git push --follow-tags
 ```
 
 ## First Release of a New Package

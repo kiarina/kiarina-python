@@ -67,7 +67,7 @@ chat provider（`kiarina-agi-text` の `chat_provider_impl`）や chat proxy（`
 パッケージを削除する際（PyPI からの削除を含む）は、作業前に下記を把握してください。
 - docs/runbooks/remove-package.md
 
-Makefile を追加・変更する場合は、作業前に下記を把握してください。
+Makefile を追加・変更する場合、または依存更新の workflow（Dependency Update）の失敗や PR を扱う場合は、作業前に下記を把握してください。
 - docs/playbooks/development-flow.md
 
 コストがかかる pytest、またはモデルなどの重いファイルの download を伴う pytest を書く場合は、作業前に下記を把握してください。
@@ -106,7 +106,7 @@ Makefile を追加・変更する場合は、作業前に下記を把握して�
 
 ## 変更後の確認
 
-コードを変更した場合は、`make` を実行して、build が通るか確認してください。
+コードを変更した場合は、`make`（format・lint・型チェック）を実行して、通るか確認してください。
 
 ```bash
 make
@@ -147,7 +147,7 @@ make test
 
 ## CHANGELOG の運用
 
-PyPI にリリースする必要がある変更を commit する場合は、commit 直前に `CHANGELOG.md` の `Unreleased` セクションへ変更内容を追記し、対象の変更と同じ commit に含めてください。commit するまでは `CHANGELOG.md` を更新しないでください。
+PyPI にリリースする必要がある変更を commit する場合は、commit 直前にルート・`packages/kiarina/`・変更した各パッケージの `CHANGELOG.md` の `Unreleased` セクションへ変更内容を追記し（リリース対象は各パッケージの `Unreleased` で選ばれるため、漏れるとリリースされません）、対象の変更と同じ commit に含めてください。commit するまでは `CHANGELOG.md` を更新しないでください。
 
 次の変更だけの場合は、`CHANGELOG.md` を更新しないでください。
 - ドキュメント
