@@ -18,7 +18,7 @@ class ClaudeCodeChatProviderSettings(ChatCapabilities, BaseSettings):
         extra="ignore",
     )
 
-    model_name: str = "claude-sonnet-5-5"
+    model_name: str = "claude-sonnet-5-6"
 
     effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
 

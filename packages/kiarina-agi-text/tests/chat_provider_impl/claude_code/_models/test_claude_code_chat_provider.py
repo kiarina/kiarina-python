@@ -101,7 +101,7 @@ def _tool_turn() -> list[Any]:
                     id="toolu_1", name="mcp__app__get_weather", input={"city": "x"}
                 )
             ],
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
         ),
         _event({"type": "message_stop"}),
         _result_message(),
@@ -117,7 +117,7 @@ def _text_turn(**result: Any) -> list[Any]:
                 "delta": {"type": "text_delta", "text": "Hi"},
             }
         ),
-        AssistantMessage(content=[TextBlock(text="Hi")], model="claude-sonnet-5-5"),
+        AssistantMessage(content=[TextBlock(text="Hi")], model="claude-sonnet-5-6"),
         _result_message(
             **{"subtype": "success", "is_error": False, "stop_reason": "end_turn"}
             | result
@@ -268,7 +268,7 @@ async def test_run_tool_call(
     [record] = recorder.records
     assert record.microdollars == 12_300
     assert record.metadata == {
-        "model_name": "claude-sonnet-5-5",
+        "model_name": "claude-sonnet-5-6",
         "input_tokens": 10,
         "cache_write_tokens": 20,
         "cached_input_tokens": 30,
@@ -322,7 +322,7 @@ async def test_run_parallel_tool_calls_disabled(
             content=[
                 ToolUseBlock(id="toolu_2", name="mcp__app__get_weather", input={})
             ],
-            model="claude-sonnet-5-5",
+            model="claude-sonnet-5-6",
         ),
     )
     monkeypatch.setattr(claude_agent_sdk, "query", _FakeQuery(turn))

@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **kiarina-agi-text**: The `claude-opus`, `claude-sonnet`, `vclaude-*`, `claude-code-*`, `anthropic`, and `claude_code` aliases point to Claude Opus 5.6 and Sonnet 5.6, and `gpt-astra` and `codex-gpt-astra` to GPT-6.3 Astra. Claude Opus 5.6 needs 30-day data retention. Claude Sonnet 5.6 defaults to `medium` effort (Sonnet 5.5: `high`).
-- **kiarina-agi-text**: The `google` chat provider defaults to `gemini-4-carbon`.
+- **kiarina-agi-text**: The `google` chat provider defaults to `gemini-4-carbon`, and `claude_code` to `claude-sonnet-5-6`.
 - **kiarina-agi-text**: Raise the floors of the bundled CLIs: `claude-agent-sdk>=0.2.201` and `openai-codex-cli-bin>=0.179.0`.
 
 ### Changed (BREAKING)
