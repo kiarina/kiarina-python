@@ -440,8 +440,9 @@ _LIMIT_MESSAGE = "You've hit your session limit · resets 3pm"
 
 
 def _limit_event(**info: Any) -> RateLimitEvent:
+    fields: dict[str, Any] = {"status": "rejected", **info}
     return RateLimitEvent(
-        rate_limit_info=RateLimitInfo(**{"status": "rejected"} | info),
+        rate_limit_info=RateLimitInfo(**fields),
         uuid="u",
         session_id="s",
     )

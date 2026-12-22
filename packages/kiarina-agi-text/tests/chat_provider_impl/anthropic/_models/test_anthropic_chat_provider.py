@@ -816,7 +816,7 @@ async def test_schema_enforcement_failed_raises(
         [{"type": "tool_use", "id": "toolu_1", "name": "f", "input": {}}]
     )
     # NOTE: Set after validation, as the SDK's type may not list it yet.
-    message.stop_reason = "schema_enforcement_failed"  # type: ignore[assignment]
+    message.stop_reason = "schema_enforcement_failed"
     fake_provider._client = _FakeClient(message)
 
     with pytest.raises(RuntimeError, match="schema_enforcement_failed"):

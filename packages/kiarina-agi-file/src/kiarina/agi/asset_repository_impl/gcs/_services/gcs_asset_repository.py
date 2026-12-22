@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from datetime import timedelta
+from typing import cast
 from urllib.parse import urlparse
 
 from kiarina.agi.asset_repository import BaseAssetRepository
@@ -41,7 +42,7 @@ class GCSAssetRepository(BaseAssetRepository):
 
     async def _exists(self, uri: str) -> bool:
         blob = self._get_blob(uri)
-        return await asyncio.to_thread(blob.exists)
+        return cast(bool, await asyncio.to_thread(blob.exists))
 
     async def _get(self, uri: str) -> MIMEBlob | None:
         blob = self._get_blob(uri)
@@ -75,9 +76,12 @@ class GCSAssetRepository(BaseAssetRepository):
 
     async def _generate_download_url(self, uri: str, *, expire_seconds: int) -> str:
         blob = self._get_blob(uri)
-        return await asyncio.to_thread(
-            blob.generate_signed_url,
-            expiration=timedelta(seconds=expire_seconds),
+        return cast(
+            str,
+            await asyncio.to_thread(
+                blob.generate_signed_url,
+                expiration=timedelta(seconds=expire_seconds),
+            ),
         )
 
     def _get_blob(self, uri: str) -> Blob:

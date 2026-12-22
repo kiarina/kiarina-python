@@ -18,7 +18,7 @@ from kiarina.utils.common import download_file
 from .._settings import YamnetAudioTaggingProviderSettings
 
 try:
-    from ai_edge_litert.interpreter import Interpreter  # type: ignore
+    from ai_edge_litert.interpreter import Interpreter
 except ImportError as exc:
     raise ImportError(
         "ai-edge-litert is required to use YamnetAudioTaggingProvider. "

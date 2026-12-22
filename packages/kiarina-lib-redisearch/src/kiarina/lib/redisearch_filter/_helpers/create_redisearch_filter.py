@@ -1,3 +1,5 @@
+from typing import cast
+
 from kiarina.lib.redisearch_schema import RedisearchSchema
 
 from .._models.numeric import Numeric
@@ -68,7 +70,7 @@ def _create_tag_filter(condition: list[str | tuple[str]]) -> RedisearchFilter:
     else:
         raise ValueError(f"Invalid operator: {operator}")
 
-    return result
+    return cast(RedisearchFilter, result)
 
 
 def _create_numeric_filter(condition: list[str | int | float]) -> RedisearchFilter:
