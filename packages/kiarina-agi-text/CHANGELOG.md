@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.1] - 2026-12-24
+
 ### Fixed
 - The `codex` chat provider no longer fails with `PermissionError` (`WinError 32`) on Windows when it stops a kept thread. The process's temporary directory is removed in the background once the process has exited, and a failure to remove it is logged instead of raised.
 
