@@ -1,10 +1,18 @@
 import asyncio
+import logging
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any
 
 from .codex_app_server_session import CodexAppServerSession
+
+logger = logging.getLogger(__name__)
+
+_REMOVE_TIMEOUT = 5.0
+
+_REMOVE_INTERVAL = 0.02
 
 
 @dataclass
@@ -59,8 +67,37 @@ class LiveThread:
         try:
             await self.session.close()
         finally:
-            self.directory.cleanup()
+            remove_directory(self.directory)
 
     def kill(self) -> None:
         self.session.kill()
-        self.directory.cleanup()
+        remove_directory(self.directory)
+
+
+def remove_directory(directory: tempfile.TemporaryDirectory[str]) -> None:
+    """Remove the directory without raising, in the background if it is in use."""
+    # NOTE: Windows refuses to remove the working directory of a process until
+    # the process has exited, which is shortly after it is killed.
+    try:
+        directory.cleanup()
+    except OSError:
+        threading.Thread(
+            target=_retry_remove_directory,
+            args=(directory,),
+            name="kiarina-codex-remove-directory",
+        ).start()
+
+
+def _retry_remove_directory(directory: tempfile.TemporaryDirectory[str]) -> None:
+    deadline = time.monotonic() + _REMOVE_TIMEOUT
+
+    while True:
+        time.sleep(_REMOVE_INTERVAL)
+
+        try:
+            directory.cleanup()
+            return
+        except OSError as e:
+            if time.monotonic() >= deadline:
+                logger.warning("Could not remove %s: %s", directory.name, e)
+                return

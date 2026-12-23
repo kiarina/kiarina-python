@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import sys
@@ -610,6 +611,12 @@ async def test_thread_reuse_after_edit(tmp_path: Path, run_context: RunContext) 
         provider, [HumanMessage.create("Weather?")], run_context
     )
 
+    live = live_thread_pool.take("thread_1")
+    assert live is not None
+    live_thread_pool.put(live, idle_timeout=60, max_count=4)
+    directory = Path(live.directory.name)
+    assert directory.exists()
+
     # An edited history no longer matches the hash, so a new thread starts.
     second = await _run_messages(
         provider,
@@ -625,6 +632,10 @@ async def test_thread_reuse_after_edit(tmp_path: Path, run_context: RunContext) 
     methods = [line.get("method") for line in _read_lines(tmp_path)]
     assert methods.count("thread/start") == 2
     assert len(live_thread_pool) == 1
+
+    async with asyncio.timeout(5):
+        while directory.exists():
+            await asyncio.sleep(0.01)
 
 
 async def test_thread_reuse_unexpected_tail(

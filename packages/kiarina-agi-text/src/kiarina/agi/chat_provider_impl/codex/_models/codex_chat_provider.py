@@ -39,7 +39,7 @@ from .._schemas.codex_chat_result import CodexChatResult
 from .._schemas.codex_request import CodexRequest
 from .._settings import CodexChatProviderSettings
 from .codex_app_server_session import CodexAppServerSession
-from .live_thread import LiveThread
+from .live_thread import LiveThread, remove_directory
 
 logger = logging.getLogger(__name__)
 
@@ -337,7 +337,7 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
         try:
             session = self.create_session(Path(directory.name))
         except BaseException:
-            directory.cleanup()
+            remove_directory(directory)
             raise
 
         return LiveThread(session=session, directory=directory)

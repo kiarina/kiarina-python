@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **kiarina-agi-text**: The `codex` chat provider no longer fails with `PermissionError` (`WinError 32`) on Windows when it stops a kept thread.
+
 ## [2.50.0] - 2026-12-22
 
 ### Added
