@@ -83,3 +83,15 @@ The `Dependency Update` workflow runs every day. When a new `uv.lock` passes the
 3. Fix the errors and commit them together with `uv.lock`. A `# type: ignore` can become unused, or a new one necessary, only with the new versions.
 
 When a dependency starts to ship `py.typed` but leaves its functions untyped, mypy reports `no-untyped-call` at every call. Add the module to `untyped_calls_exclude` in the root `pyproject.toml` instead of ignoring each line.
+
+---
+
+### Working on Windows
+
+Checked on Windows 11 with Git Bash and without mise (2026-12-24). CI runs only on Linux, so run the tests of code that handles processes, files, or paths on Windows too.
+
+- **Without mise**, run what the tasks in `.mise/tasks/` run. After `uv sync --frozen --python 3.13 --all-packages --all-extras --all-groups`, call `.venv/Scripts/ruff`, `.venv/Scripts/mypy`, and `.venv/Scripts/pytest` on the same paths.
+- **Test assets.** `test-assets:download` needs `jq`. Without it, download `kiarina-python-assets-v1.tar.zst` from the [test-assets](https://github.com/kiarina/test-assets) release and extract it into `tests/assets/` with `C:/Windows/System32/tar.exe --strip-components=1 -xf`. Without the assets, many tests stop with fixture errors.
+- **Reruns.** `mise run test` retries a failed test up to three times (`tests/.pytest-args`). When you look for a race, run pytest without `--reruns`.
+- **Deep folders.** A clone in a deep folder fails with `Filename too long`. Clone with `-c core.longpaths=true`.
+- **Known failures.** Ten `kiarina-agi-text` tests fail on Windows. See [Make kiarina-agi-text work on Windows](../../tasks/kiarina-agi-text-on-windows.md).

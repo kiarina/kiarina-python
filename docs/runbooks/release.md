@@ -64,6 +64,12 @@ git tag -s v2.2.0 -m "Release v2.2.0"
 git push --follow-tags
 ```
 
+`git tag -s` needs a signing key. On a machine without the Git settings for it, pass them for the one command:
+
+```sh
+git -c gpg.format=ssh -c user.signingkey=~/.ssh/id_rsa.pub tag -s v2.2.0 -m "Release v2.2.0"
+```
+
 ## First Release of a New Package
 
 PyPI publication uses Trusted Publishing (OIDC), which cannot create new PyPI
