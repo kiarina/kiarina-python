@@ -49,6 +49,8 @@ git diff
 mise run ci
 ```
 
+The steps do not depend on each other after the setup. To finish sooner, run `mise run setup`, then `mise run lint`, `mise run test --coverage`, and `mise run build` at the same time.
+
 The tests need Docker. Where it is not running, use `mise run ci --no-docker` for the checks that do not need a service, commit the bump and push it to `main` without the tag, and create and push the tag only after the CI run of that commit has succeeded.
 
 ### 5. Commit, Tag, and Push

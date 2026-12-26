@@ -187,6 +187,8 @@ class UsageLimitError(RuntimeError):
     resets_at: datetime | None
 ```
 
+A content's `cache_control` asks the provider to put a cache breakpoint there. `anthropic` and `anthropic_vertex` send it as it is. `claude_code` sends one breakpoint, on the last content that has `cache_control` (at the end of the conversation when none has), always with a 1-hour TTL. When a request ends with text for that request only, set `cache_control` on the content before that text; otherwise the next request reads none of the conversation from the cache.
+
 `UsageLimitError` means the account behind the provider hit a limit of its plan, so the same request fails until the limit resets. The `codex` and `claude_code` providers raise it; before, the failure was a plain `RuntimeError`, which it still is.
 
 - `kind`: `rate_limit` for too many requests in a short time, `usage_limit` for a used-up allowance of the plan, `None` when the runtime did not say which.
