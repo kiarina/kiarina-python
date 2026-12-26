@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.2] - 2026-12-27
+
 ### Fixed
 - **kiarina-agi-text**: The `claude_code` chat provider puts its cache breakpoint on the last content that has `cache_control`, instead of always at the end of the conversation. A caller that ends each request with text for that request only can mark the content before it and read the rest from the cache.
 
