@@ -124,8 +124,8 @@ class ClaudeCodeChatProvider(BaseChatProvider, MediaConverter):
         tool_infos = ctx.tool_infos or []
         system_prompt = transcript.to_system_prompt(tools_enabled=bool(tool_infos))
         # NOTE: The conversation is sent one part per message, with a cache
-        # breakpoint after the last one, so the next request reads it from the
-        # cache. Claude Code adds three breakpoints of its own, so this is the
+        # breakpoint after the last one, or the last one whose content has
+        # `cache_control`, so the next request reads it from the cache. Claude Code adds three breakpoints of its own, so this is the
         # fourth and last one the API allows. Its breakpoint after this one uses
         # the 1-hour TTL, and a 5-minute one may not come before it.
         user_content = transcript.to_user_parts(

@@ -87,11 +87,21 @@ class Transcript:
         The transcript as parts, one per element with its media, then the
         instruction.
 
-        `cache_control` marks the last part of the conversation. The next request
-        only appends to the conversation, so it starts with the same parts and can
-        read the cache. A cache is matched part by part, so one text holding the
-        whole conversation would never match.
+        `cache_control` is set on one part: the last one that has a `cache_control`
+        of its own, or the last part of the conversation when none has. The next
+        request can read the cache only if it starts with the same parts up to
+        there, so a caller that ends the conversation with text for one request
+        only marks the content before it. A cache is matched part by part, so one
+        text holding the whole conversation would never match.
         """
+        breakpoint_index = next(
+            (
+                index
+                for index in reversed(range(len(self.parts)))
+                if self.parts[index].get("cache_control")
+            ),
+            len(self.parts) - 1,
+        )
         parts: list[ContentPart] = [
             {k: v for k, v in part.items() if k != "cache_control"}
             for part in self.parts
@@ -104,7 +114,10 @@ class Transcript:
             closing = f"<messages>\n{closing}"
 
         if parts and cache_control:
-            parts[-1] = {**parts[-1], "cache_control": cache_control}
+            parts[breakpoint_index] = {
+                **parts[breakpoint_index],
+                "cache_control": cache_control,
+            }
 
         instruction = self.to_instruction(
             tool_choice=tool_choice, extra_instruction=extra_instruction

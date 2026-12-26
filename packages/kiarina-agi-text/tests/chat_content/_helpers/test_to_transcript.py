@@ -1,5 +1,6 @@
 from kiarina.agi.chat_content import MediaConverter, to_transcript
 from kiarina.agi.chat_provider import ChatCapabilities
+from kiarina.agi.content import Content
 from kiarina.agi.file_info import ImageFileInfo
 from kiarina.agi.message import (
     AIMessage,
@@ -74,3 +75,33 @@ async def test_to_transcript_media(
     assert transcript.parts[1] == image
     assert '<attachment index="1" />' in transcript.parts[0]["text"]
     assert "What is this?" in transcript.prompt
+
+
+async def test_to_transcript_cache_control(
+    capabilities: ChatCapabilities,
+    media_converter: MediaConverter,
+    run_context: RunContext,
+    image_file_info: ImageFileInfo,
+) -> None:
+    cache_control = {"type": "ephemeral"}
+    marked = Content(
+        text="What is this?", files=[image_file_info], cache_control=cache_control
+    )
+
+    transcript = await to_transcript(
+        [
+            HumanMessage(contents=[marked]),
+            HumanMessage(contents=[Content(text="Hi", cache_control=cache_control)]),
+            HumanMessage.create("For this request only."),
+        ],
+        capabilities=capabilities,
+        media_converter=media_converter,
+        run_context=run_context,
+    )
+
+    assert [part.get("cache_control") for part in transcript.parts] == [
+        None,
+        cache_control,
+        cache_control,
+        None,
+    ]

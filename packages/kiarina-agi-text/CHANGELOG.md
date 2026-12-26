@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The `claude_code` chat provider puts its cache breakpoint on the last content that has `cache_control`, instead of always at the end of the conversation. When a request ended with text for that request only, nothing before it was read from the cache by the next request. Without any `cache_control`, the breakpoint stays at the end. The provider's 1-hour TTL is used whatever the content asks for.
+- `to_transcript` keeps a content's `cache_control` on the last part of its message, and `Transcript.to_user_parts(cache_control=...)` sets it on the last such part, or on the last part when none has one.
+
 ## [2.50.1] - 2026-12-24
 
 ### Fixed

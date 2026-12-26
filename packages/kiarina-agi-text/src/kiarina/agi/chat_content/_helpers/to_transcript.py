@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 from kiarina.agi.chat_provider import ChatCapabilities
 from kiarina.agi.message import Message
@@ -24,6 +25,7 @@ async def to_transcript(
       `<system_message>`.
     - Media parts follow the element that marks them, so the conversation can be
       sent as parts in order, or as one text followed by the attachments.
+    - A message whose content has `cache_control` keeps it on its last part.
     """
     transcript = Transcript()
     systems: list[str] = []
@@ -37,7 +39,8 @@ async def to_transcript(
             media_converter=media_converter,
             run_context=run_context,
         )
-        text, media_parts = _to_text(result.parts + result.purged_parts, media_count)
+        content_parts = result.parts + result.purged_parts
+        text, media_parts = _to_text(content_parts, media_count)
         media_count += len(media_parts)
         elements: list[str] = []
 
@@ -75,8 +78,18 @@ async def to_transcript(
         else:  # pragma: no cover
             raise AssertionError(f"Unsupported message type: {message.type}")
 
-        transcript.parts += [{"type": "text", "text": e} for e in elements]
-        transcript.parts += media_parts
+        message_parts: list[ContentPart] = [
+            *({"type": "text", "text": e} for e in elements),
+            *(
+                {k: v for k, v in p.items() if k != "cache_control"}
+                for p in media_parts
+            ),
+        ]
+
+        if message_parts and (cache_control := _find_cache_control(content_parts)):
+            message_parts[-1]["cache_control"] = cache_control
+
+        transcript.parts += message_parts
 
     transcript.system = "\n\n".join(s for s in systems if s) or None
     return transcript
@@ -97,6 +110,13 @@ def _to_text(
             texts.append(f'<attachment index="{media_offset + len(media_parts)}" />')
 
     return "\n\n".join(texts), media_parts
+
+
+def _find_cache_control(parts: list[ContentPart]) -> dict[str, Any] | None:
+    return next(
+        (part["cache_control"] for part in reversed(parts) if "cache_control" in part),
+        None,
+    )
 
 
 def _element(tag: str, text: str, **attrs: str) -> str:

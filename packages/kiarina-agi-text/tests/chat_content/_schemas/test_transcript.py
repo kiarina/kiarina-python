@@ -49,7 +49,7 @@ def test_to_user_parts() -> None:
     transcript = Transcript(
         parts=[
             {"type": "text", "text": "<a />"},
-            {"type": "text", "text": "<b />", "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": "<b />"},
             _IMAGE,
         ]
     )
@@ -68,7 +68,27 @@ def test_to_user_parts() -> None:
             "You must respond by calling one of the provided tools.",
         },
     ]
-    assert transcript.parts[1]["cache_control"] == {"type": "ephemeral"}
+    assert transcript.parts[2] == _IMAGE
+
+
+def test_to_user_parts_marked() -> None:
+    marked = {"cache_control": {"type": "ephemeral"}}
+    transcript = Transcript(
+        parts=[
+            {"type": "text", "text": "<a />", **marked},
+            {"type": "text", "text": "<b />", **marked},
+            {"type": "text", "text": "<c />"},
+        ]
+    )
+    cache_control = {"type": "ephemeral", "ttl": "1h"}
+
+    assert transcript.to_user_parts(cache_control=cache_control)[:3] == [
+        {"type": "text", "text": "<messages>\n<a />"},
+        {"type": "text", "text": "<b />", "cache_control": cache_control},
+        {"type": "text", "text": "<c />"},
+    ]
+    assert not any("cache_control" in part for part in transcript.to_user_parts())
+    assert transcript.parts[1]["cache_control"] == marked["cache_control"]
 
 
 def test_to_user_parts_extra_instruction() -> None:
