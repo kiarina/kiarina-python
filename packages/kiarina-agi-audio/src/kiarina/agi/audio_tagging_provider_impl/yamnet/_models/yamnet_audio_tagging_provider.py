@@ -204,6 +204,6 @@ def _aggregate(scores: np.ndarray, mode: str) -> np.ndarray:
         return scores
 
     if mode == "max":
-        return scores.max(axis=0)
+        return cast(np.ndarray, scores.max(axis=0))
 
-    return scores.mean(axis=0)
+    return cast(np.ndarray, scores.mean(axis=0))

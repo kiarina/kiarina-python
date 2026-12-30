@@ -154,7 +154,7 @@ class PyannoteSCDProvider(BaseSCDProvider):
         ):
             output = output.T
 
-        return output
+        return cast(np.ndarray, output)
 
     def _to_speaker_probabilities(self, output: np.ndarray) -> SpeakerProbabilities:
         output_kind = self.settings.output_kind

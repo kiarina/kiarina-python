@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 
@@ -157,7 +158,7 @@ class DFineImageDetectionProvider(BaseImageDetectionProvider):
 
 
 def _sigmoid(values: np.ndarray) -> np.ndarray:
-    return 1.0 / (1.0 + np.exp(-values))
+    return cast(np.ndarray, 1.0 / (1.0 + np.exp(-values)))
 
 
 def _load_label_map(path: Path) -> list[str]:
