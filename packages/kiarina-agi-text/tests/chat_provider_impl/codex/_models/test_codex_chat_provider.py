@@ -374,7 +374,7 @@ async def test_run_text(
                 },
             ],
             TokenOverflowError,
-            "500000",
+            "872000",
         ),
         (
             [{"method": "error", "params": {"error": {"message": "usage limit"}}}],

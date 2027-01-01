@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **kiarina-agi-text**: The `codex` chat provider reads the prompt cache across requests that do not extend the last one, such as those that end with text for that request only (`stable_session`, on by default). With tools, it no longer keeps the thread between requests, so an agent that only extends its history waits longer for each response; set `stable_session` to `False` for it.
 
+### Changed
+- **kiarina-agi-text**: The `codex-gpt-6.2-sol` preset takes up to 800K input tokens, up from 440K, and the `codex` chat provider turns off Codex's auto-compaction, so Codex never summarizes the conversation.
+
 ## [2.50.2] - 2026-12-27
 
 ### Fixed

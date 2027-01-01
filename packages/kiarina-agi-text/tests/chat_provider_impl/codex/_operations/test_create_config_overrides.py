@@ -15,6 +15,7 @@ def test_create_config_overrides(tmp_path: Path) -> None:
     assert "features.shell_tool=false" in overrides
     assert 'web_search="disabled"' in overrides
     assert "include_environment_context=false" in overrides
+    assert "model_auto_compact_token_limit=1000000000" in overrides
     assert "mcp_servers.blender.enabled=false" in overrides
     assert "mcp_servers.aseprite.enabled=false" in overrides
     assert overrides[-1] == 'model_catalog_json="/tmp/a \\"b\\"/models.json"'

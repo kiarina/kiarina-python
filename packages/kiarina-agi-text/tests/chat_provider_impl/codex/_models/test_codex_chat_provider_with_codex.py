@@ -48,6 +48,7 @@ class _ResponsesApi(ThreadingHTTPServer):
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _Handler)
         self.replies: list[dict[str, Any]] = []
+        self.usage: dict[str, Any] = _USAGE
         self.requests: list[tuple[str, dict[str, Any]]] = []
 
 
@@ -86,7 +87,7 @@ class _Handler(BaseHTTPRequestHandler):
         self._send({"type": "response.created", "response": {"id": f"r_{number}"}})
         self._send({"type": "response.output_item.done", "item": item})
         time.sleep(_COMPLETED_DELAY)
-        response = {"id": f"r_{number}", "usage": _USAGE}
+        response = {"id": f"r_{number}", "usage": self.server.usage}
         self._send({"type": "response.completed", "response": response})
 
     def _send(self, event: dict[str, Any]) -> None:
@@ -228,3 +229,86 @@ async def test_stable_session(
         _without_thread_keys(body) for _, body in forked
     ]
     assert not (tmp_path / "sessions").exists()
+
+
+@pytest.mark.parametrize("has_tools", [False, True])
+@pytest.mark.parametrize("stable_session", [False, True])
+async def test_no_auto_compaction(
+    api: _ResponsesApi,
+    tmp_path: Path,
+    run_context: RunContext,
+    stable_session: bool,
+    has_tools: bool,
+) -> None:
+    """Codex never summarizes a long conversation, whatever the user's config says."""
+    (tmp_path / "auth.json").write_text(
+        json.dumps({"auth_mode": "apikey", "OPENAI_API_KEY": "dummy"})
+    )
+    (tmp_path / "config.toml").write_text(
+        "model_context_window = 2000\nmodel_auto_compact_token_limit = 1000\n"
+        "model_post_turn_compact_threshold_percent = 50\n"
+    )
+    api.usage = {**_USAGE, "input_tokens": 2_000_000, "total_tokens": 2_000_010}
+    texts = ["One.", "Two.", "Three."]
+    message_replies = [
+        {
+            "type": "message",
+            "role": "assistant",
+            "content": [{"type": "output_text", "text": text}],
+        }
+        for text in texts
+    ]
+    call_reply = {
+        "type": "function_call",
+        "call_id": "call_1",
+        "name": "look",
+        "arguments": "{}",
+    }
+    api.replies = [call_reply, *message_replies] if has_tools else message_replies
+    look = ToolInfo(
+        name="look",
+        description="Look around.",
+        args_schema={"type": "object", "properties": {}},
+    )
+    provider = CodexChatProvider(
+        CodexChatProviderSettings(
+            codex_home=str(tmp_path),
+            env={"CODEX_HOME": str(tmp_path)},
+            config_overrides=[
+                f'openai_base_url="http://127.0.0.1:{api.server_port}/v1"'
+            ],
+            stable_session=stable_session,
+            timeout=20,
+        )
+    )
+    provider.name = "codex"
+    first_text = "sea " * 20_000
+    messages: list[Any] = [HumanMessage.create(first_text)]
+
+    if has_tools:
+        messages.append(
+            ToolMessage.create("sea", tool_call_id="call_1", tool_name="look")
+        )
+
+    messages += [HumanMessage.create("And?"), HumanMessage.create("Then?")]
+    messages = messages[:3]
+    history: list[Any] = []
+
+    for message in messages:
+        history.append(message)
+        ai_message = [
+            m
+            async for m in provider.run(
+                history,
+                tool_infos=[look] if has_tools else None,
+                cost_recorder=_Recorder(),  # type: ignore[arg-type]
+                run_context=run_context,
+            )
+        ][-1]
+        assert isinstance(ai_message, AIMessage)
+        history.append(ai_message)
+
+    assert len(api.requests) == len(messages)
+
+    for _, body in api.requests:
+        assert first_text in json.dumps(body["input"])

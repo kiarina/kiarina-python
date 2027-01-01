@@ -30,7 +30,8 @@ def test_create_model_catalog(tmp_path: Path) -> None:
 
     [entry] = json.loads(path.read_text())["models"]
     assert entry["slug"] == "gpt-test"
-    assert entry["context_window"] == 272_000
+    assert entry["context_window"] == 1_000_000_000
+    assert entry["max_context_window"] == 1_000_000_000
     assert entry["tool_mode"] is None
     assert entry["supports_search_tool"] is False
 

@@ -3,6 +3,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from .._constants.unlimited_context_window import UNLIMITED_CONTEXT_WINDOW
+
 _DIRECT_TOOLS_FIELDS: dict[str, Any] = {
     "tool_mode": None,
     "multi_agent_version": None,
@@ -19,6 +21,12 @@ New models only call tools from inside a JavaScript cell (`tool_mode:
 code_mode_only`). Neither features nor thread config change it, so the model
 entry itself is rewritten to pass the tools as plain functions.
 """
+
+_NO_COMPACTION_FIELDS: dict[str, Any] = {
+    "context_window": UNLIMITED_CONTEXT_WINDOW,
+    "max_context_window": UNLIMITED_CONTEXT_WINDOW,
+    "auto_compact_token_limit": None,
+}
 
 
 def create_model_catalog(
@@ -54,7 +62,8 @@ def create_model_catalog(
     if entry is None:
         raise ValueError(f"Codex's model list at {cache_path} has no {model_name}.")
 
-    path.write_text(json.dumps({"models": [{**entry, **_DIRECT_TOOLS_FIELDS}]}))
+    entry = {**entry, **_DIRECT_TOOLS_FIELDS, **_NO_COMPACTION_FIELDS}
+    path.write_text(json.dumps({"models": [entry]}))
     return path
 
 

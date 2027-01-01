@@ -27,10 +27,10 @@ class CodexChatProviderSettings(ChatCapabilities, OpenAITokenPricing, BaseSettin
         Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
     ) = "low"
 
-    context_window: int = 500_000
-    """The subscription's window in Codex's model list, smaller than the API's."""
+    context_window: int = 872_000
+    """The subscription's largest window in Codex's model list (`max_context_window`)."""
 
-    token_count_limit: int = 440_000
+    token_count_limit: int = 800_000
 
     image_file_count_limit: int = 100
 
