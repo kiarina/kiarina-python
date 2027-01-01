@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **kiarina-agi-text**: The `codex` chat provider reads the prompt cache across requests that do not extend the last one, such as those that end with text for that request only (`stable_session`, on by default). With tools, it no longer keeps the thread between requests, so an agent that only extends its history waits longer for each response; set `stable_session` to `False` for it.
+
 ## [2.50.2] - 2026-12-27
 
 ### Fixed

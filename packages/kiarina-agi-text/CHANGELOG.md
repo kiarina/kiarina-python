@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add `stable_session` to `CodexChatProviderSettings`, on by default. The `codex` chat provider gives the requests of one agent with the same model, effort, instructions, and tools the same Codex session id, so a new thread reads the prompt cache of earlier ones. Before, a request that did not extend the last one, such as when each ends with text for that request only, usually read nothing. When Codex refuses, the provider logs a warning and starts a thread as before.
+
+### Changed
+- With `stable_session`, the `codex` chat provider keeps the thread between requests (`thread_reuse`) only when the request has no tools. An agent that has tools and only extends its history reads the same cache but waits longer for each response (about 3 seconds instead of 1.2 in one measurement). Set `stable_session` to `False` to keep its thread.
+
 ## [2.50.2] - 2026-12-27
 
 ### Fixed

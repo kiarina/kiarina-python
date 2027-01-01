@@ -29,6 +29,15 @@ class LiveThread:
 
     thread_id: str = ""
 
+    forked: bool = False
+    """Forked from a source thread for a stable session id. It sends no raw events."""
+
+    single_response: bool = False
+    """The turn ends after one model response, and the thread cannot be continued."""
+
+    total_tokens: int = 0
+    """The tokens a forked thread has used, to tell a new response's usage from a repeat."""
+
     turn_id: str = ""
 
     turn_completed: bool = False

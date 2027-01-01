@@ -9,8 +9,8 @@ from kiarina.agi.file_info import FileType
 
 class CodexChatProviderSettings(ChatCapabilities, OpenAITokenPricing, BaseSettings):
     """
-    Runs `codex app-server` with its own login (a ChatGPT subscription), one new
-    process and thread per request.
+    Runs `codex app-server` with its own login (a ChatGPT subscription), with a new
+    process and thread for each request that does not continue a kept thread.
 
     The subscription is not billed per request, but a call records what it would
     cost on the OpenAI API with the pricing, so the cost can be tried as if it were.
@@ -62,8 +62,18 @@ class CodexChatProviderSettings(ChatCapabilities, OpenAITokenPricing, BaseSettin
     thread_reuse: bool = True
     """
     Keep the process and thread after a response, and continue them when the next
-    request extends the same history. Codex reads the prompt cache only within a
-    thread.
+    request extends the same history. With `stable_session`, only threads without
+    tools are kept.
+    """
+
+    stable_session: bool = True
+    """
+    Give the threads of one agent the same session id while the model, effort,
+    instructions, and tools stay the same, so a new thread can read the prompt cache
+    of earlier ones. It uses an unstable Codex interface; when a thread cannot start
+    that way, a warning is logged and the request runs with a new session id, which
+    reads the cache only within a thread. An agent that has tools and only extends
+    its history gets faster responses, and the same cache, when this is off.
     """
 
     thread_idle_timeout: float = 600.0

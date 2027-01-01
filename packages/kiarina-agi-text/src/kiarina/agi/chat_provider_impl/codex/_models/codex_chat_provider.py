@@ -27,14 +27,19 @@ from kiarina.agi.message import AIMessage, AIMessageChunk, Message, ToolCallChun
 from kiarina.agi.tool_info import ToolChoice, ToolInfo
 from kiarina.utils.mime import MIMEBlob
 
+from .._constants.fork_config import FORK_CONFIG, SINGLE_RESPONSE_CONFIG
+from .._exceptions.unreadable_response_error import UnreadableResponseError
 from .._instances.live_thread_pool import live_thread_pool
+from .._operations.compute_session_id import compute_session_id
 from .._operations.create_config_overrides import create_config_overrides
 from .._operations.create_model_catalog import create_model_catalog
 from .._operations.find_codex_bin import find_codex_bin
 from .._operations.from_raw_response_items import from_raw_response_items
 from .._operations.to_dynamic_tools import to_dynamic_tools
+from .._operations.to_raw_response_item import to_raw_response_item
 from .._operations.to_thread_items import to_thread_items
 from .._operations.to_usage_limit_error import to_usage_limit_error
+from .._operations.write_source_thread import write_source_thread
 from .._schemas.codex_chat_result import CodexChatResult
 from .._schemas.codex_request import CodexRequest
 from .._settings import CodexChatProviderSettings
@@ -49,6 +54,12 @@ _DEFAULT_INSTRUCTIONS = "You are a helpful assistant."
 """Without base instructions, Codex would send its own."""
 
 _RATE_LIMITS_READ_TIMEOUT = 5.0
+
+_PLACEHOLDER_REPLY = {
+    "contentItems": [{"type": "inputText", "text": "The caller runs this tool."}],
+    "success": True,
+}
+"""The answer to a forked thread's tool calls. The turn ends before the model sees it."""
 
 
 class CodexChatProvider(BaseChatProvider, MediaConverter):
@@ -69,8 +80,15 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
     `ChatProviderState` on the returned `AIMessage` records the thread and the
     history hash. When the next request extends that history, a paused turn gets
     the tool results as answers to its held requests, or a completed turn gets
-    the new messages and a new turn. Codex reads the prompt cache only within a
-    thread. Any mismatch or failure starts a new thread instead.
+    the new messages and a new turn. Any mismatch or failure starts a new thread
+    instead.
+
+    Codex picks the prompt cache by session id, and a new thread gets a new one.
+    With `stable_session`, a thread is therefore forked from an empty source
+    thread whose session id is computed from the agent and the thread header. A
+    forked thread sends no raw events, and its usage only after its tool calls are
+    answered, so they get a placeholder and the turn is limited to one response.
+    Such a thread is not kept. Without tools, it is kept as above.
     """
 
     def __init__(self, settings: CodexChatProviderSettings) -> None:
@@ -267,12 +285,35 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
                         exc_info=True,
                     )
 
+            discarded_usage: dict[str, Any] = {}
+
+            if self.settings.stable_session and (
+                live := await self._start_forked_thread(ctx, request, thread_header)
+            ):
+                try:
+                    async for item in self._read_response(live):
+                        yield item
+
+                    return
+                except UnreadableResponseError as e:
+                    # NOTE: Nothing has been yielded. A thread with raw events
+                    # shows what the model sent.
+                    await live.close()
+                    discarded_usage = e.usage
+                    logger.warning("%s Asking again on a new Codex session.", e)
+                except BaseException:
+                    await live.close()
+                    raise
+
             live = self._new_live_thread()
 
             try:
                 await self._start_thread(live, request, thread_header)
 
                 async for item in self._read_response(live):
+                    if not isinstance(item, AIMessageChunk):
+                        item[0].discarded_usage = discarded_usage
+
                     yield item
             except BaseException:
                 await live.close()
@@ -342,21 +383,81 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
 
         return LiveThread(session=session, directory=directory)
 
+    async def _start_forked_thread(
+        self,
+        ctx: ChatProviderContext,
+        request: CodexRequest,
+        thread_header: dict[str, Any],
+    ) -> LiveThread | None:
+        """A thread with a stable session id and its turn started, or `None` if Codex refuses."""
+        live = self._new_live_thread()
+
+        try:
+            await self._initialize(live)
+            await self._fork_thread(live, ctx, thread_header)
+            await self._start_first_turn(live, request)
+            return live
+        except Exception:
+            await live.close()
+            logger.warning(
+                "Could not start a Codex thread with a stable session id; starting "
+                "one with a new id. Set stable_session to False to skip this.",
+                exc_info=True,
+            )
+            return None
+        except BaseException:
+            await live.close()
+            raise
+
+    async def _fork_thread(
+        self,
+        live: LiveThread,
+        ctx: ChatProviderContext,
+        thread_header: dict[str, Any],
+    ) -> None:
+        source_path = write_source_thread(
+            Path(live.directory.name),
+            session_id=compute_session_id(ctx.run_context, thread_header),
+            originator=_CLIENT_INFO["name"],
+            thread_header=thread_header,
+        )
+        params: dict[str, Any] = {
+            "threadId": "",
+            "path": str(source_path),
+            "cwd": live.directory.name,
+            "ephemeral": True,
+            "excludeTurns": True,
+            "approvalPolicy": "never",
+            "sandbox": "read-only",
+            "baseInstructions": thread_header["instructions"],
+            "model": thread_header["model"],
+            "config": FORK_CONFIG,
+        }
+
+        if thread_header["tools"]:
+            params["config"] = {**FORK_CONFIG, **SINGLE_RESPONSE_CONFIG}
+            live.single_response = True
+
+        thread = await live.session.request("thread/fork", params)
+        live.thread_id = thread["thread"]["id"]
+        live.forked = True
+
+    async def _initialize(self, live: LiveThread) -> None:
+        await live.session.start()
+        await live.session.request(
+            "initialize",
+            {"clientInfo": _CLIENT_INFO, "capabilities": {"experimentalApi": True}},
+        )
+        await live.session.notify("initialized", None)
+
     async def _start_thread(
         self,
         live: LiveThread,
         request: CodexRequest,
         thread_header: dict[str, Any],
     ) -> None:
-        session = live.session
-        await session.start()
-        await session.request(
-            "initialize",
-            {"clientInfo": _CLIENT_INFO, "capabilities": {"experimentalApi": True}},
-        )
-        await session.notify("initialized", None)
-
-        thread = await session.request(
+        await self._initialize(live)
+        thread = await live.session.request(
             "thread/start",
             {
                 "cwd": live.directory.name,
@@ -370,9 +471,11 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
             },
         )
         live.thread_id = thread["thread"]["id"]
+        await self._start_first_turn(live, request)
 
+    async def _start_first_turn(self, live: LiveThread, request: CodexRequest) -> None:
         if request.injected_items:
-            await session.request(
+            await live.session.request(
                 "thread/inject_items",
                 {"threadId": live.thread_id, "items": request.injected_items},
             )
@@ -432,6 +535,12 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
         self, live: LiveThread
     ) -> AsyncIterator[AIMessageChunk | tuple[CodexChatResult, LiveThread]]:
         """Read the turn's next model response, answering known tool calls."""
+        if live.forked:
+            async for chunk_or_result in self._read_forked_response(live):
+                yield chunk_or_result
+
+            return
+
         session = live.session
         items: list[dict[str, Any]] = []
 
@@ -476,24 +585,97 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
                 yield result, live
                 return
 
-            elif method == "account/rateLimits/updated":
-                _merge_rate_limits(live, params.get("rateLimits"))
+            else:
+                await self._handle_turn_event(live, method, params)
 
-            elif method == "error" and not params.get("willRetry"):
-                await self._raise_turn_error(live, params.get("error") or {})
+    async def _read_forked_response(
+        self, live: LiveThread
+    ) -> AsyncIterator[AIMessageChunk | tuple[CodexChatResult, LiveThread]]:
+        """Read the turn's next model response from the events of a forked thread."""
+        items: list[dict[str, Any]] = []
+        tool_call_count = 0
+        streamed = False
 
-            elif method == "turn/completed":
+        while True:
+            event = await live.session.next_event()
+            method = event["method"]
+            params = event.get("params") or {}
+
+            if _event_turn_id(params) not in (None, live.turn_id):
+                continue
+
+            if item := to_raw_response_item(event):
+                items.append(item)
+
+                if item["type"] == "function_call":
+                    yield _to_tool_call_chunk(item, index=tool_call_count)
+                    tool_call_count += 1
+                    # NOTE: Codex reports the usage only after the tool calls
+                    # are answered. Interrupting the turn instead can lose it.
+                    await live.session.respond(event["id"], _PLACEHOLDER_REPLY)
+
+            elif method == "item/agentMessage/delta":
+                if delta := params.get("delta"):
+                    streamed = True
+                    yield AIMessageChunk(contents=[Content(text=delta)])
+
+            elif method == "thread/tokenUsage/updated":
+                token_usage = params["tokenUsage"]
+                total_tokens = token_usage["total"]["totalTokens"]
+
+                # NOTE: A rate limit update repeats the previous usage.
+                if total_tokens <= live.total_tokens:
+                    continue
+
+                live.total_tokens = total_tokens
+
+                if not items and not streamed:
+                    raise UnreadableResponseError(token_usage["last"])
+
+                yield from_raw_response_items(items, token_usage["last"]), live
+                return
+
+            elif method == "error" and params.get("willRetry") and tool_call_count:
+                # NOTE: The response broke off after its tool call. The retry
+                # would show the model the placeholder as the result.
+                logger.warning("Codex did not report the usage of a tool call.")
+                yield from_raw_response_items(items, None), live
+                return
+
+            elif (
+                method == "turn/completed"
+                and items
+                and not (params.get("turn") or {}).get("error")
+            ):
                 live.turn_completed = True
-                await self._raise_turn_error(
-                    live,
-                    (params.get("turn") or {}).get("error")
-                    or {"message": "The turn ended without a response."},
-                )
+                yield from_raw_response_items(items, None), live
+                return
 
-            elif method == "_closed":
-                raise RuntimeError(
-                    f"codex app-server exited. stderr: {session.stderr_tail[-2000:]}"
-                )
+            else:
+                await self._handle_turn_event(live, method, params)
+
+    async def _handle_turn_event(
+        self, live: LiveThread, method: str, params: dict[str, Any]
+    ) -> None:
+        """Keep the rate limits, and raise when the turn ends without a response."""
+        if method == "account/rateLimits/updated":
+            _merge_rate_limits(live, params.get("rateLimits"))
+
+        elif method == "error" and not params.get("willRetry"):
+            await self._raise_turn_error(live, params.get("error") or {})
+
+        elif method == "turn/completed":
+            live.turn_completed = True
+            await self._raise_turn_error(
+                live,
+                (params.get("turn") or {}).get("error")
+                or {"message": "The turn ended without a response."},
+            )
+
+        elif method == "_closed":
+            raise RuntimeError(
+                f"codex app-server exited. stderr: {live.session.stderr_tail[-2000:]}"
+            )
 
     async def _keep_thread(
         self,
@@ -504,7 +686,11 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
         ai_message: AIMessage,
     ) -> None:
         """Keep the thread for the next request, or close it."""
-        if not self.settings.thread_reuse or request.instruction_item is not None:
+        if (
+            not self.settings.thread_reuse
+            or live.single_response
+            or request.instruction_item is not None
+        ):
             # NOTE: A forced tool choice stays in the thread as a developer
             # message, which a later turn should not see.
             await live.close()
@@ -560,37 +746,49 @@ class CodexChatProvider(BaseChatProvider, MediaConverter):
     def _handle_result(
         self, ctx: ChatProviderContext, result: CodexChatResult
     ) -> AIMessage:
-        if result.usage:
-            ctx.add_cost_record(self._get_cost_record(result.usage))
+        if usages := [u for u in (result.discarded_usage, result.usage) if u]:
+            ctx.add_cost_record(self._get_cost_record(usages))
 
         return result.ai_message
 
-    def _get_cost_record(self, usage: dict[str, Any]) -> CostRecord:
+    def _get_cost_record(self, usages: list[dict[str, Any]]) -> CostRecord:
         """What the call would cost on the OpenAI API: the subscription is not billed per request."""
-        cached_input_tokens = usage.get("cachedInputTokens") or 0
-        cache_write_tokens = usage.get("cacheWriteInputTokens") or 0
-        input_tokens = (
-            (usage.get("inputTokens") or 0) - cached_input_tokens - cache_write_tokens
-        )
-        output_tokens = usage.get("outputTokens") or 0
+        microdollars = 0
+        tokens = {
+            "input_tokens": 0,
+            "cached_input_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 0,
+            "reasoning_output_tokens": 0,
+        }
 
-        return CostRecord(
-            microdollars=self.settings.compute_cost(
+        for usage in usages:
+            cached_input_tokens = usage.get("cachedInputTokens") or 0
+            cache_write_tokens = usage.get("cacheWriteInputTokens") or 0
+            input_tokens = (
+                (usage.get("inputTokens") or 0)
+                - cached_input_tokens
+                - cache_write_tokens
+            )
+            output_tokens = usage.get("outputTokens") or 0
+
+            microdollars += self.settings.compute_cost(
                 input_tokens=input_tokens,
                 cache_write_tokens=cache_write_tokens,
                 cached_input_tokens=cached_input_tokens,
                 output_tokens=output_tokens,
-            ),
+            )
+            tokens["input_tokens"] += input_tokens
+            tokens["cached_input_tokens"] += cached_input_tokens
+            tokens["cache_write_tokens"] += cache_write_tokens
+            tokens["output_tokens"] += output_tokens
+            tokens["reasoning_output_tokens"] += usage.get("reasoningOutputTokens") or 0
+
+        return CostRecord(
+            microdollars=microdollars,
             kind="chat",
             source=self.name,
-            metadata={
-                "model_name": self.settings.model_name,
-                "input_tokens": input_tokens,
-                "cached_input_tokens": cached_input_tokens,
-                "cache_write_tokens": cache_write_tokens,
-                "output_tokens": output_tokens,
-                "reasoning_output_tokens": usage.get("reasoningOutputTokens") or 0,
-            },
+            metadata={"model_name": self.settings.model_name, **tokens},
         )
 
 

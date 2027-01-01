@@ -46,6 +46,8 @@ The `all` Extra installs every optional dependency listed above except those of 
 
 `openai-codex-cli-bin` holds Codex itself (about 400 MB installed). The `codex` chat provider works without it: it runs, in order, the Codex that `codex_bin` of its settings points to, the bundled one when `openai-codex-cli-bin` is installed, and `codex` on `PATH`. To use the Codex installed on the machine, leave out the `chat-provider-codex` and `all` Extras and list the other Extras you need. `CodexChatProvider.codex_bin` returns the path it runs, so the caller can check it, for example with `--version`. The provider does not check the version.
 
+The `codex` chat provider gives the requests of one agent (`RunContext`) with the same model, effort, instructions, and tools the same Codex session, so each can read the prompt cache of the earlier ones even when it does not extend the last request. This is `stable_session` of `CodexChatProviderSettings`, on by default. It uses an unstable Codex interface: when Codex refuses it, the provider logs a warning and runs the request in a new session, without the cache. An agent that has tools and only ever extends its history responds faster with `stable_session=False` (`KIARINA_AGI_CHAT_PROVIDER_IMPL_CODEX_STABLE_SESSION=false`), which keeps its thread open between requests and reads the cache within it.
+
 ## Installation
 
 ```bash
