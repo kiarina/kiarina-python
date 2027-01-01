@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **kiarina-agi-text**: The `codex-gpt-6.2-sol` preset takes up to 800K input tokens, up from 440K, and the `codex` chat provider turns off Codex's auto-compaction, so Codex never summarizes the conversation.
+- **kiarina-agi-text**: The `claude-code-opus-5-6` preset takes up to 900K input tokens, up from 872K, and the `claude_code` chat provider always sends the whole conversation: Claude Code's auto-compaction and its own limit on the prompt length are off.
+
+### Fixed
+- **kiarina-agi-text**: The `claude_code` chat provider raises `TokenOverflowError` when Claude Code refuses a long prompt without a token count, instead of `RuntimeError`.
 
 ## [2.50.2] - 2026-12-27
 

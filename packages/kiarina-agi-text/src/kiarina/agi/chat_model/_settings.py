@@ -657,7 +657,7 @@ class ChatModelSettings(BaseSettings):
                 provider_config={
                     "model_name": "claude-opus-5-6",
                     "context_window": 1_000_000,
-                    "token_count_limit": 872_000,
+                    "token_count_limit": 900_000,
                     "image_file_count_limit": 100,
                     "pdf_page_count_limit": 100,
                     "input_enabled": {"image": True, "pdf": True},

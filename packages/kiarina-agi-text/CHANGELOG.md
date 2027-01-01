@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With `stable_session`, the `codex` chat provider keeps the thread between requests (`thread_reuse`) only when the request has no tools. An agent that has tools and only extends its history reads the same cache but waits longer for each response (about 3 seconds instead of 1.2 in one measurement). Set `stable_session` to `False` to keep its thread.
 - The `codex-gpt-6.2-sol` preset and the `codex` provider's defaults use a context window of 872K and a `token_count_limit` of 800K, up from 500K and 440K.
 - The `codex` chat provider turns off Codex's auto-compaction, so Codex never summarizes the conversation. The `model_context_window` and `model_auto_compact_token_limit` of the user's `config.toml` no longer apply to it.
+- The `claude-code-opus-5-6` preset has a `token_count_limit` of 900K, up from 872K.
+- The `claude_code` chat provider turns off Claude Code's auto-compaction and its own limit on the prompt length, so a long conversation always reaches the model as it is.
+
+### Fixed
+- The `claude_code` chat provider raises `TokenOverflowError` (with a `token_count` of 0) when Claude Code refuses a long prompt without a token count. Before, it was a `RuntimeError`.
 
 ## [2.50.2] - 2026-12-27
 

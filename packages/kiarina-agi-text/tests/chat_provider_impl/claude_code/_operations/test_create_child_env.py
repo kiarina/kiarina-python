@@ -19,4 +19,6 @@ def test_create_child_env() -> None:
         "ANTHROPIC_API_KEY": "",
         "ANTHROPIC_BASE_URL": "http://127.0.0.1:9",
         "CLAUDE_CODE_OAUTH_TOKEN": "",
+        "DISABLE_AUTO_COMPACT": "1",
+        "CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE": "1000000000",
     }

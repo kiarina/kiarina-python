@@ -264,9 +264,11 @@ class ClaudeCodeChatProvider(BaseChatProvider, MediaConverter):
         if result_message.is_error and not _is_turn_limit(result_message):
             message_text = str(result_message.result or result_message.errors or error)
 
-            if token_count := _extract_overflow_token_count(message_text):
+            if _is_overflow(message_text):
+                # NOTE: Claude Code's own refusal has no token count.
                 raise TokenOverflowError(
-                    token_count, limit=_extract_overflow_limit(message_text)
+                    _extract_overflow_token_count(message_text) or 0,
+                    limit=_extract_overflow_limit(message_text),
                 ) from error
 
             if _is_safeguard_block(message_text):
@@ -332,6 +334,10 @@ class ClaudeCodeChatProvider(BaseChatProvider, MediaConverter):
 
 def _is_turn_limit(result_message: ResultMessage) -> bool:
     return result_message.subtype == "error_max_turns"
+
+
+def _is_overflow(message: str) -> bool:
+    return "prompt is too long" in message.lower()
 
 
 def _extract_overflow_token_count(message: str) -> int | None:

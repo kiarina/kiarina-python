@@ -388,6 +388,27 @@ async def test_run_token_overflow(
     assert str(exc_info.value) == "Token overflow error: 250000 tokens > 200000 maximum"
 
 
+async def test_run_token_overflow_without_count(
+    monkeypatch: pytest.MonkeyPatch, run_context: RunContext
+) -> None:
+    result = _result_message(subtype="success", result="Prompt is too long")
+    monkeypatch.setattr(
+        claude_agent_sdk,
+        "query",
+        _FakeQuery([result], error=ResultError("Prompt is too long")),
+    )
+
+    with pytest.raises(TokenOverflowError) as exc_info:
+        await _run(
+            _create_provider(),
+            cost_recorder=_Recorder(),  # type: ignore[arg-type]
+            run_context=run_context,
+        )
+
+    assert exc_info.value.token_count == 0
+    assert exc_info.value.limit is None
+
+
 _SAFEGUARD_MESSAGE = """API Error: Opus 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup). This sometimes happens with safe, normal conversations. Claude Code can't respond to this message with Opus 5.5.
 
 Try rephrasing the request in a new session or change your model.
