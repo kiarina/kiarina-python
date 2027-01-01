@@ -1,6 +1,6 @@
 [project]
 name = "kiarina-agi-text"
-version = "2.50.2"
+version = "2.51.0"
 description = "Chat and text embedding abstractions for AI agents"
 readme = "README.md"
 license = "MIT"
